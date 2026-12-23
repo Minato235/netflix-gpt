@@ -1,5 +1,4 @@
 import {createSlice} from "@reduxjs/toolkit";
-import { remove } from "firebase/database";
 
 const userSlice=createSlice({
     name:"user",
