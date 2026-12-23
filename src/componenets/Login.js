@@ -8,137 +8,182 @@ import {
 } from "firebase/auth";
 import { loginBg } from "../util/constants";
 
+const friendlyError = (code) => {
+  switch (code) {
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+      return "Incorrect email or password. Please try again.";
+    case "auth/email-already-in-use":
+      return "An account with this email already exists. Try signing in.";
+    case "auth/too-many-requests":
+      return "Too many attempts. Please wait a moment and try again.";
+    case "auth/network-request-failed":
+      return "Network error. Check your connection and try again.";
+    default:
+      return "Something went wrong. Please try again.";
+  }
+};
+
+const inputClass =
+  "w-full h-14 px-4 rounded bg-neutral-900/70 border border-neutral-500 text-white placeholder-neutral-400 focus:outline-none focus:ring-2 focus:ring-white focus:border-transparent";
+
+const footerLinks = [
+  "FAQ",
+  "Help Centre",
+  "Terms of Use",
+  "Privacy",
+  "Cookie Preferences",
+  "Corporate Information",
+];
+
 const Login = () => {
   const [signIn, setSignIn] = useState(true);
   const [errorMessage, setMessage] = useState(null);
+  const [loading, setLoading] = useState(false);
+
+  const email = useRef(null);
+  const password = useRef(null);
+  const confirmPassword = useRef(null);
 
   const toggle = () => {
     setSignIn(!signIn);
+    setMessage(null);
   };
-  const email = useRef(null);
-  const password = useRef(null);
 
-  const handleMainClick = () => {
-    const message = checkValidData(email.current.value, password.current.value);
-    setMessage(message);
-    if (message) return;
-    if (!signIn) {
-      createUserWithEmailAndPassword(
-        auth,
-        email.current.value,
-        password.current.value
-      )
-        .then((userCredential) => {
-          // Signed up
-          const user = userCredential.user;
-          console.log(user);
-          // ...
-        })
-        .catch((error) => {
-          const errorCode = error.code;
-          const errorMessage = error.message;
-          setMessage(errorCode + "==>" + errorMessage);
+  const handleMainClick = async () => {
+    const emailValue = email.current.value.trim();
+    const passwordValue = password.current.value;
 
-          // ..
-        });
-    } else {
-      //sign in logic
-      signInWithEmailAndPassword(
-        auth,
-        email.current.value,
-        password.current.value
-      )
-        .then((userCredential) => {
-          // Signed in
-          const user = userCredential.user;
-          console.log("200 success"+user);
+    const message = checkValidData(emailValue, passwordValue);
+    if (message) return setMessage(message);
+    if (!signIn && passwordValue !== confirmPassword.current.value) {
+      return setMessage("Passwords do not match.");
+    }
 
-          // ...
-        })
-        .catch((error) => {
-          const errorCode = error.code;
-          const errorMessage = error.message;
-          setMessage(errorCode + "==>" + errorMessage);
-
-        });
+    setMessage(null);
+    setLoading(true);
+    try {
+      if (signIn) {
+        await signInWithEmailAndPassword(auth, emailValue, passwordValue);
+      } else {
+        await createUserWithEmailAndPassword(auth, emailValue, passwordValue);
+      }
+    } catch (error) {
+      setMessage(friendlyError(error.code));
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
-    <div className="relative h-screen">
+    <div className="relative min-h-screen flex flex-col">
       <Header />
       <img
         src={loginBg}
-        alt="background"
+        alt=""
         className="absolute inset-0 w-full h-full object-cover -z-10"
       />
-      <form
-        onSubmit={(e) => e.preventDefault()}
-        className="absolute top-1/2 left-1/2 w-full max-w-md p-8 bg-black bg-opacity-80 transform -translate-x-1/2 -translate-y-1/2 rounded-md text-white"
-      >
-        <h1 className="font-bold text-4xl py-4">
-          {signIn ? "Sign In" : "Sign Up"}
-        </h1>
-        <input
-          ref={email}
-          type="text"
-          placeholder="Email"
-          className="py-3 px-4 mb-4 w-full bg-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-red-600"
-        />
-        <input
-          ref={password}
-          type="password"
-          placeholder="Password"
-          className="py-3 px-4 mb-4 w-full bg-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-red-600"
-        />
-        <p className="text-red-500 font-bold">{errorMessage}</p>
-        {!signIn && (
-          <input
-            type="password"
-            placeholder="Confirm Password"
-            aria-label="Confirm Password"
-            className="py-3 px-4 mb-6 w-full bg-gray-700 rounded-md focus:outline-none focus:ring-2 focus:ring-red-600"
-          />
-        )}
-        <button
-          className="py-3 bg-red-600 hover:bg-red-700 w-full rounded-md text-lg font-semibold"
-          onClick={handleMainClick}
+      <div className="absolute inset-0 -z-10 bg-black/50 bg-gradient-to-b from-black/80 via-transparent to-black/80" />
+
+      <main className="flex-1 flex items-start justify-center pt-24 md:pt-28 pb-16">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleMainClick();
+          }}
+          className="w-full max-w-[450px] bg-black md:bg-black/75 px-6 md:px-16 py-12 md:rounded-md"
         >
-          {signIn ? "Sign In" : "Sign Up"}
-        </button>
-        {signIn && (
-          <div className="flex justify-between items-center mt-4 text-sm">
-            <div>
+          <h1 className="font-bold text-3xl mb-7">
+            {signIn ? "Sign In" : "Sign Up"}
+          </h1>
+
+          <div className="space-y-4">
+            <input
+              ref={email}
+              type="email"
+              placeholder="Email address"
+              autoComplete="email"
+              className={inputClass}
+            />
+            <input
+              ref={password}
+              type="password"
+              placeholder="Password"
+              autoComplete={signIn ? "current-password" : "new-password"}
+              className={inputClass}
+            />
+            {!signIn && (
               <input
-                type="checkbox"
-                id="remember"
-                className="form-checkbox bg-gray-800 text-red-600"
+                ref={confirmPassword}
+                type="password"
+                placeholder="Confirm password"
+                autoComplete="new-password"
+                className={inputClass}
               />
-              <label htmlFor="remember" className="ml-2 text-gray-400">
-                Remember me
-              </label>
-            </div>
-            <a href="#" className="text-gray-400 hover:underline">
-              Need help?
-            </a>
+            )}
           </div>
-        )}
-        <div className="mt-8 text-center text-gray-400">
-          <p>
+
+          {errorMessage && (
+            <p className="mt-4 rounded bg-[#e87c03] px-4 py-3 text-sm">
+              {errorMessage}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-6 h-10 w-full rounded bg-netflix-red font-medium transition-colors hover:bg-netflix-redHover disabled:opacity-60"
+          >
+            {loading ? "Please wait..." : signIn ? "Sign In" : "Sign Up"}
+          </button>
+
+          {signIn && (
+            <>
+              <p className="my-4 text-center text-neutral-400">OR</p>
+              <p className="text-center">
+                <button type="button" className="hover:underline hover:text-neutral-300">
+                  Forgot password?
+                </button>
+              </p>
+              <label className="mt-6 flex items-center gap-3 cursor-pointer">
+                <input
+                  type="checkbox"
+                  defaultChecked
+                  className="h-4 w-4 accent-white"
+                />
+                <span>Remember me</span>
+              </label>
+            </>
+          )}
+
+          <p className="mt-6 text-neutral-400">
             {signIn ? "New to Netflix? " : "Already have an account? "}
-            <a href="#" onClick={toggle} className="text-white hover:underline">
-              {signIn ? "Sign Up Now" : "Sign In"}
-            </a>
+            <button
+              type="button"
+              onClick={toggle}
+              className="font-semibold text-white hover:underline"
+            >
+              {signIn ? "Sign up now." : "Sign in now."}
+            </button>
           </p>
-          <p className="text-xs mt-2">
+          <p className="mt-4 text-xs text-neutral-500">
             This page is protected by Google reCAPTCHA to ensure you're not a
-            bot.{" "}
-            <a href="#" className="text-blue-600 hover:underline">
-              Learn more.
-            </a>
+            bot.
           </p>
-        </div>
-      </form>
+        </form>
+      </main>
+
+      <footer className="bg-black/75 px-6 md:px-36 py-8 text-neutral-400 text-sm">
+        <p className="mb-6">Questions? Contact us.</p>
+        <ul className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-4xl">
+          {footerLinks.map((link) => (
+            <li key={link} className="underline cursor-pointer">
+              {link}
+            </li>
+          ))}
+        </ul>
+      </footer>
     </div>
   );
 };
