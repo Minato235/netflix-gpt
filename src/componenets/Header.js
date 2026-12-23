@@ -1,7 +1,6 @@
 import { auth } from "./firebase";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { useNavigate } from "react-router-dom";
-import LeavingSoonPopup from "./LeavingSoon";
 import { useEffect } from "react";
 import { addUser, removeUser } from "../util/userSlice";
 import { useDispatch, useSelector } from "react-redux";
@@ -70,7 +69,6 @@ const Header = () => {
           <img className="w-14 h-14 mx-4" src={logo} alt="icon-right" />
           <button
             onClick={handleSignOut}
-            onDoubleClick={LeavingSoonPopup}
             className="font-bold mr-2 bg-slate-200 p-2 rounded"
           >
             Sign Out

@@ -1,24 +1,31 @@
-import React, { useRef } from "react";
-// import { loginBg } from "../util/constants";
+import React, { useRef, useState } from "react";
+import openAi from "../util/openai";
 
 const GptSearchBar = () => {
   const searchText = useRef(null);
+  const [error, setError] = useState(null);
+
   const createGptSearch = async () => {
-    console.log(searchText.current.value);
-    //we need to make api call
-    const gptResults = await openAi.chat.completions.create({
-      messages: [{ role: "user", content: searchText.current.value }],
-      model: "gpt-3.5-turbo",
-    });
-    console.log(gptResults.choices);
+    setError(null);
+    const query = searchText.current.value.trim();
+    if (!query) return;
+    if (!openAi) {
+      setError("GPT search is not set up yet.");
+      return;
+    }
+    try {
+      const gptResults = await openAi.chat.completions.create({
+        messages: [{ role: "user", content: query }],
+        model: "gpt-3.5-turbo",
+      });
+      console.log(gptResults.choices);
+    } catch (e) {
+      setError("GPT search failed. Try again.");
+    }
   };
+
   return (
     <div className="flex justify-center py-60">
-      {/* <img
-        src={loginBg}
-        alt="background"
-        className="absolute inset-0 w-full h-full object-cover -z-10"
-      /> */}
       <form className="w-full max-w-md" onSubmit={(e) => e.preventDefault()}>
         <div className="relative px-2">
           <input
@@ -34,6 +41,7 @@ const GptSearchBar = () => {
             Search
           </button>
         </div>
+        {error && <p className="text-red-500 font-bold px-2 pt-2">{error}</p>}
       </form>
     </div>
   );

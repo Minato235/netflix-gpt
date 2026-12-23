@@ -1,4 +1,3 @@
-import MovieCards from "./movieCards";
 import MovieList from "./movieList"
 import {useSelector} from "react-redux"
 const SecondryContainer = () => {
@@ -11,7 +10,6 @@ const SecondryContainer = () => {
         <MovieList title={"Based on your Likes"} movies={movies.addPopularMovies}/>
         <MovieList title={"Likes"} movies={movies.nowPlayingMovie}/>
         <MovieList title={"Comedy"} movies={movies.nowPlayingMovie}/>
-        <MovieCards/>
     </div>
   );
 };
